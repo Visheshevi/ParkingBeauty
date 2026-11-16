@@ -83,6 +83,7 @@ Everything is tested through the API with `pbctl`, `pbsim` and `make e2e`. **Pos
 - [ ] **B3.4** Image pipeline consumer:
   - govips re-encode
   - detect + server blur
+  - **low-light retry (owner, 2026-11-15):** if no plate is found, brighten the image and run detection again (see "Notes for later")
   - NSFW moderation
   - pHash duplicate check
   - variants + BlurHash
@@ -174,7 +175,7 @@ A simple but well-structured app that drives the Stage 1 API. It's built on the 
 
 ## R1 — On-device blur (required before any external testers)
 
-- [ ] **R1.1** TFLite detector + ML Kit faces in an isolate; lazy model loading; timing metrics.
+- [ ] **R1.1** TFLite detector + ML Kit faces in an isolate; lazy model loading; timing metrics. Includes the **low-light retry** (no plate found → brighten → detect again; see "Notes for later").
 - [ ] **R1.2** Review screen: auto boxes (plate boxes can't be removed), add/resize boxes, pixelation, no-car / blurry / dark warnings.
 - [ ] **R1.3** `blur_source: device` by default; server-blur fallback only on slow or unsupported devices (first-use benchmark); remove the dev banner.
 - [ ] **R1.4** Model parity test in CI; the E2/E3 golden checks pass for app-blurred uploads.
@@ -282,6 +283,13 @@ One entry per completed feature/task, newest first: what it is, what it does, an
 |---|---|---|
 | 0001 | Serverless-first (Cloud Run + Neon + Pub/Sub) | 2026-11-01 |
 | 0002 | Three-stage build: basic backend → basic frontend → remaining features; B1 spike runs right after B0.1 | 2026-11-01 |
+
+## Notes for later
+
+- **2026-11-15 — Low-light plate retry (owner request).** Once the detector model is ready and we build plate detection, handle photos where **no licence plate is found**: brighten the image and run detection again, because the plate may be hidden in a dark photo.
+  - Applies on the **phone** (R1.1) and the **server** (B3.4), with the same logic in both so they agree.
+  - Brighten only a copy used for detection; boxes found on it map straight back to the original (same size), and the blur is applied to the original photo.
+  - To decide when we build it: the brightening method (e.g. gamma or contrast equalisation), whether to try more than one level, whether to trigger it only on dark images, the extra time it costs, and an E2E test with a dark fixture photo.
 
 ## Open questions for the owner
 
